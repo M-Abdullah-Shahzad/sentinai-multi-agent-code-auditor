@@ -4,6 +4,10 @@
 
 **SentinAI** is a Streamlit application for reviewing uploaded Python and JavaScript source files. It combines local parsing, retrieval of local security references and three specialist LLM review agents. Findings are returned as structured JSON and a downloadable Markdown report.
 
+## Demo video
+
+[Watch the SentinAI multi-agent code auditor demo on LinkedIn](https://lnkd.in/p/dHYFXtfd)
+
 > The health score is a deterministic triage indicator based on finding severity, not a certified security rating. LLM findings require human validation.
 
 ## Review architecture
