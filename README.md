@@ -1,137 +1,129 @@
 # SentinAI — Multi-Agent Code Review and Security Auditor
 
-SentinAI is a Streamlit application that reviews uploaded Python and JavaScript source files using local parsing, retrieval-augmented context, and three focused LLM review agents.
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python) ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B) ![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C) ![RAG](https://img.shields.io/badge/Retrieval-ChromaDB-success)
 
-It produces structured JSON and a downloadable Markdown report. The health score is a deterministic triage indicator based on finding severity; it is not a certified security rating.
+**SentinAI** is a Streamlit application for reviewing uploaded Python and JavaScript source files. It combines local parsing, retrieval of local security references and three specialist LLM review agents. Findings are returned as structured JSON and a downloadable Markdown report.
 
-## Review pipeline
+> The health score is a deterministic triage indicator based on finding severity, not a certified security rating. LLM findings require human validation.
 
-```text
-Uploaded source files
-        |
-        v
-Local static parsing (Python AST / Esprima)
-        |
-        v
-Local security-reference retrieval (ChromaDB)
-        |
-        +---------------------+
-        |          |          |
-        v          v          v
-    Security    Bug &       Documentation
-    review      reliability review
-    agent       agent       agent
-        |          |          |
-        +----------+----------+
-                   |
-                   v
-        Structured report builder
-                   |
-             JSON + Markdown
+## Review architecture
+
+```mermaid
+flowchart TD
+ A[Uploaded source files] --> B[Local parsing]
+ B --> C[Python AST / Esprima]
+ C --> D[Retrieve local security references]
+ D --> E[LangGraph review workflow]
+ E --> F[Security agent]
+ E --> G[Bug and reliability agent]
+ E --> H[Documentation agent]
+ F --> I[Structured findings]
+ G --> I
+ H --> I
+ I --> J[Severity scoring]
+ J --> K[JSON and Markdown reports]
 ```
 
 ## Capabilities
-
-- Python parsing with the built-in AST module.
-- JavaScript parsing through Esprima and Node.js.
-- Separate security, reliability/bug, and documentation review agents.
-- Retrieval of relevant local references from a ChromaDB collection.
+- Python AST parsing and JavaScript parsing through Esprima/Node.js.
+- Specialist security, reliability/bug and documentation reviews.
+- Local ChromaDB reference retrieval.
 - Structured findings with severity and file attribution.
-- Markdown report and JSON output.
-- Groq as the default LLM provider, with optional OpenAI configuration and fallback.
+- JSON output and downloadable Markdown report.
+- Groq as default LLM provider, with optional OpenAI configuration.
 
-## Technology stack
-
-Python, Streamlit, LangGraph, LangChain, Groq, OpenAI (optional), ChromaDB, Sentence Transformers, Python AST, Esprima, Node.js, and Docker.
+## Stack
+Python 3.11+, Streamlit, LangGraph, LangChain, Groq, optional OpenAI, ChromaDB, Sentence Transformers, Python AST, Esprima, Node.js and Docker.
 
 ## Requirements
-
 - Python 3.11+
-- Node.js and npm (required for JavaScript parsing)
-- A Groq API key, or an OpenAI API key with the provider configured
-- Internet access on first run if the embedding model needs to be downloaded
+- Node.js and npm
+- Groq API key, or configured OpenAI credentials
+- Internet access on first run if an embedding model must be downloaded
 
-## Local setup
+## Installation
 
-1. Clone the repository and enter the project directory.
-2. Create and activate a virtual environment:
+```bash
+git clone https://github.com/M-Abdullah-Shahzad/sentinai-multi-agent-code-auditor.git
+cd sentinai-multi-agent-code-auditor
+python -m venv .venv
+```
 
-   ```bash
-   python -m venv .venv
-   # Windows PowerShell
-   .\.venv\Scripts\Activate.ps1
-   # macOS / Linux
-   source .venv/bin/activate
-   ```
+Activate:
 
-3. Install Python dependencies:
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+# macOS/Linux
+source .venv/bin/activate
+```
 
-4. Install the JavaScript parser dependency:
+Install dependencies:
 
-   ```bash
-   npm ci
-   ```
+```bash
+pip install -r requirements.txt
+npm ci
+```
 
-5. Configure local environment variables:
+## Configure environment
 
-   ```bash
-   # Windows PowerShell
-   Copy-Item .env.example .env
-   # macOS / Linux
-   cp .env.example .env
-   ```
+Copy the example file:
 
-   Set `GROQ_API_KEY`. For OpenAI, set `SENTINAI_LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
+```powershell
+# Windows
+Copy-Item .env.example .env
+```
 
-6. Start the application:
+```bash
+# macOS/Linux
+cp .env.example .env
+```
 
-   ```bash
-   streamlit run app.py
-   ```
+Set `GROQ_API_KEY`. For OpenAI, configure `SENTINAI_LLM_PROVIDER=openai` and `OPENAI_API_KEY` as documented in the example file. Never commit populated environment files or API keys.
 
-## Docker
+## Run
+
+```bash
+streamlit run app.py
+```
+
+Open the local Streamlit URL, usually `http://localhost:8501`.
+
+### Docker
 
 ```bash
 docker build -t sentinai .
 docker run --rm -p 8501:8501 --env-file .env sentinai
 ```
 
-Open `http://localhost:8501`.
-
-## Repository layout
-
-- `app.py` — Streamlit interface and report presentation
-- `sentinai/agents.py` — LangGraph workflow and specialist agents
-- `sentinai/core.py` — application orchestration and RAG retrieval
-- `sentinai/parsers.py` — local Python and JavaScript parsing
-- `sentinai/rag.py` — local reference indexing and retrieval
-- `sentinai/prompts.py` — specialist review instructions
-- `sentinai/data/references.json` — curated local reference data
-- `tests/` — automated unit tests
-
 ## Tests
-
-Run the unit tests with:
 
 ```bash
 pytest -q
 ```
 
-The tests cover response parsing, deterministic severity scoring, and local parser behavior. They do not make live LLM calls.
+The repository's documented tests cover response parsing, deterministic severity scoring and local parser behaviour; they do not make live LLM calls.
 
-## Important limitations
+| Test area | Validation |
+|---|---|
+| Python parser | Valid and invalid Python source |
+| JavaScript parser | Valid and invalid JavaScript source |
+| Response parsing | Structured agent output can be parsed |
+| Severity score | Same findings produce deterministic score |
+| Report generation | JSON and Markdown outputs are formed |
+| Provider failure | Missing/invalid credentials produce a handled error |
 
-- LLM findings can be incomplete or incorrect; manually validate important results.
-- Static parsing is not a full program analysis and does not execute uploaded code.
-- RAG uses the local reference set in this repository; it is not a live vulnerability database.
-- The health score is a transparent severity-penalty summary, not a formal quality or compliance score.
-- Uploaded code is sent to the configured LLM provider. Do not upload confidential source code unless authorized.
-- This tool does not replace a professional penetration test, SAST platform, or human security review.
+The table includes recommended checks; only the test command and coverage described above are asserted as repository documentation.
 
-## Security
+## Limitations and security
+- LLM findings may be incomplete or incorrect.
+- Static parsing is not full program analysis and does not execute uploaded code.
+- The RAG reference set is local, not a live vulnerability database.
+- Uploaded code is sent to the configured model provider; do not submit confidential source without authorization.
+- This does not replace professional penetration testing or human security review.
 
-Keep API keys in `.env` or a managed secret store. Never commit populated environment files, API tokens, private keys, or proprietary source code.
+## License
+See repository for licensing terms.
